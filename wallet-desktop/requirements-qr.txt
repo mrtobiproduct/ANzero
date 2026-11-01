@@ -1,0 +1,2 @@
+# Optional. The wallet itself uses only Python's standard library.
+qrcode[pil]>=7.4,<9
