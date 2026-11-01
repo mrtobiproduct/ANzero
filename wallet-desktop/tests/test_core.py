@@ -1,6 +1,7 @@
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import secrets
 from pathlib import Path
 import sys
 import threading
@@ -132,6 +133,10 @@ class RpcTransportTests(unittest.TestCase):
         self.mode = 'ok'
         case = self
         class Handler(BaseHTTPRequestHandler):
+            protocol_version = 'HTTP/1.1'
+            def setup(self):
+                super().setup()
+                self.nonce = secrets.token_hex(16)
             def log_message(self, *args):
                 pass
             def do_POST(self):
@@ -139,30 +144,35 @@ class RpcTransportTests(unittest.TestCase):
                 auth = self.headers.get('Authorization', '')
                 if not auth.startswith('Digest '):
                     self.send_response(401)
-                    self.send_header('WWW-Authenticate', 'Digest realm="anzero-test", nonce="testnonce", algorithm=MD5, qop="auth"')
+                    self.send_header('WWW-Authenticate', f'Digest realm="anzero-test", nonce="{self.nonce}", algorithm=MD5, qop="auth"')
+                    self.send_header('Content-Length', '0')
                     self.end_headers()
                     return
                 fields = urllib.request.parse_keqv_list(urllib.request.parse_http_list(auth[7:]))
                 md5 = lambda s: hashlib.md5(s.encode()).hexdigest()
                 ha1 = md5('anzero:anzero-test:password')
                 ha2 = md5('POST:/json_rpc')
-                expected = md5(f'{ha1}:testnonce:{fields["nc"]}:{fields["cnonce"]}:auth:{ha2}')
-                if fields['response'] != expected:
+                expected = md5(f'{ha1}:{self.nonce}:{fields["nc"]}:{fields["cnonce"]}:auth:{ha2}')
+                if fields['nonce'] != self.nonce or fields['response'] != expected:
                     self.send_response(403)
+                    self.send_header('Content-Length', '0')
                     self.end_headers()
                     return
                 case.received.append(json.loads(raw))
                 if case.mode == 'redirect':
                     self.send_response(307)
                     self.send_header('Location', 'http://example.invalid/steal')
+                    self.send_header('Content-Length', '0')
                     self.end_headers()
                     return
                 result = {'jsonrpc': '2.0', 'id': 'anzero-desktop', 'result': {'version': 1}}
                 if case.mode == 'error':
                     result = {'id': 'anzero-desktop', 'error': {'code': -22, 'message': 'PRIVATE_SEED_DO_NOT_SHOW'}}
+                body = json.dumps(result).encode()
                 self.send_response(200)
+                self.send_header('Content-Length', str(len(body)))
                 self.end_headers()
-                self.wfile.write(json.dumps(result).encode())
+                self.wfile.write(body)
         self.server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()

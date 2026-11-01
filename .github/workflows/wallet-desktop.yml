@@ -35,15 +35,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential cmake pkg-config libboost-all-dev libssl-dev libzmq3-dev libsodium-dev libunbound-dev libunwind-dev liblzma-dev libreadline-dev libexpat1-dev libusb-1.0-0-dev libhidapi-dev
       - name: Restore compiled wallet cache
+        id: rpc-cache
         uses: actions/cache/restore@v4
         with:
           path: build/native
           key: anzero-wallet-rpc-ubuntu24-${{ hashFiles('source/**') }}
       - name: Configure ANzero
+        if: steps.rpc-cache.outputs.cache-hit != 'true'
         run: cmake -S source -B build/native -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF -DBUILD_GUI_DEPS=OFF -DBUILD_DOCUMENTATION=OFF -DBUILD_SHARED_LIBS=OFF -DUSE_DEVICE_TREZOR=OFF -DMANUAL_SUBMODULES=ON
       - name: Build real wallet RPC
+        if: steps.rpc-cache.outputs.cache-hit != 'true'
         run: cmake --build build/native --target wallet_rpc_server --parallel 2
       - name: Save compiled wallet cache
+        if: steps.rpc-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: build/native

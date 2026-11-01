@@ -48,41 +48,59 @@ def node_address(value):
     return value
 
 
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise WalletError("Redirection RPC refusée.")
-
-
 class Rpc:
-    """No proxy inheritance, redirects, remote wallet RPC, or transport retries."""
+    """Connection-scoped Digest handshake; no proxies, redirects or I/O retries."""
     def __init__(self, port, user, password, timeout=120):
         if type(port) is not int or not 1 <= port <= 65535:
             raise WalletError("Port RPC invalide.")
+        self.port = port
         self.url = f"http://127.0.0.1:{port}/json_rpc"
         self.timeout = timeout
-        auth = urllib.request.HTTPPasswordMgrWithDefaultRealm()
-        auth.add_password(None, self.url, user, password)
-        self.opener = urllib.request.build_opener(
-            urllib.request.ProxyHandler({}), NoRedirect(),
-            urllib.request.HTTPDigestAuthHandler(auth))
+        self.credentials = urllib.request.HTTPPasswordMgrWithDefaultRealm()
+        self.credentials.add_password(None, self.url, user, password)
 
     def call(self, method, params=None):
         payload = json.dumps({"jsonrpc": "2.0", "id": "anzero-desktop",
                               "method": method, "params": params or {}}).encode()
-        request = urllib.request.Request(self.url, payload, {"Content-Type": "application/json"})
+        connection = http.client.HTTPConnection('127.0.0.1', self.port, timeout=self.timeout)
+        headers = {"Content-Type": "application/json", "Connection": "keep-alive"}
         try:
-            with self.opener.open(request, timeout=self.timeout) as response:
+            connection.request('POST', '/json_rpc', payload, headers)
+            response = connection.getresponse()
+            raw = response.read(8_388_609)
+            if response.status == 401:
+                # Monero-derived RPC nonces belong to this TCP connection.
+                # urllib's opener closes the connection on 401, so use it only
+                # to compute Digest while retaining the http.client socket.
+                challenge = None
+                for name, value in response.getheaders():
+                    if name.lower() == 'www-authenticate' and value.lower().startswith('digest '):
+                        candidate = urllib.request.parse_keqv_list(urllib.request.parse_http_list(value[7:]))
+                        if candidate.get('algorithm', 'MD5') == 'MD5':
+                            challenge = candidate
+                            break
+                if challenge is None or response.will_close:
+                    raise WalletError("Le moteur ne propose pas une authentification Digest persistante compatible.")
+                digest = urllib.request.HTTPDigestAuthHandler(self.credentials)
+                request = urllib.request.Request(self.url, payload)
+                authorization = digest.get_authorization(request, challenge)
+                if not authorization:
+                    raise WalletError("Authentification du moteur impossible.")
+                headers['Authorization'] = 'Digest ' + authorization
+                connection.request('POST', '/json_rpc', payload, headers)
+                response = connection.getresponse()
                 raw = response.read(8_388_609)
+            if response.status != 200:
+                raise WalletError(f"Le moteur répond HTTP {response.status}.")
             if len(raw) > 8_388_608:
                 raise WalletError("Réponse RPC trop volumineuse.")
             result = json.loads(raw)
         except WalletError:
             raise
-        except urllib.error.HTTPError as exc:
-            raise WalletError(f'Le moteur répond HTTP {exc.code}.') from None
         except (OSError, ValueError, urllib.error.URLError, http.client.HTTPException):
-            # Do not echo response bodies, URLs, credentials or wallet parameters.
             raise WalletError("Communication avec le moteur interrompue. Pour un envoi, vérifiez l’historique avant toute nouvelle tentative.") from None
+        finally:
+            connection.close()
         if not isinstance(result, dict) or result.get('id') != 'anzero-desktop':
             raise WalletError("Réponse RPC invalide.")
         if 'error' in result:
