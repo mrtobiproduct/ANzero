@@ -15,9 +15,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Tk and virtual display
-        run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb
+        run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb python3-pil python3-qrcode
       - name: Unit tests and real Tk smoke tests
+        env:
+          ANZERO_SCREENSHOT_DIR: ${{ github.workspace }}/wallet-screenshots
         run: xvfb-run -a python3 -m unittest discover -s wallet-desktop/tests -v
+      - name: Upload test screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANzero-desktop-test-screenshots
+          path: wallet-screenshots/
   backend:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -35,3 +42,12 @@ jobs:
         env:
           ANZERO_RPC_BINARY: ${{ github.workspace }}/build/native/bin/monero-wallet-rpc
         run: python3 -m unittest discover -s wallet-desktop/tests -p test_real_engine.py -v
+      - name: Upload experimental Linux wallet
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANzero-desktop-linux-experimental
+          path: |
+            wallet-desktop/
+            build/native/bin/monero-wallet-rpc
+            !wallet-desktop/**/__pycache__/**
+          retention-days: 14

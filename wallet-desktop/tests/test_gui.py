@@ -25,6 +25,7 @@ class GuiTests(unittest.TestCase):
         send = next(button for button, _ in self.app.actions if button.cget('text') == 'Vérifier le montant et les frais')
         self.assertEqual(str(send.cget('state')), 'disabled')
         self.assertFalse(self.app.opened)
+        self.capture('connexion.png')
 
     def test_render_and_lock_clear_private_display(self):
         self.app.opened = True
@@ -35,6 +36,10 @@ class GuiTests(unittest.TestCase):
         self.app.update()
         self.assertIn('1.23456789', self.app.balance.get())
         self.assertEqual(len(self.app.table.get_children()), 1)
+        self.app.status.set('APERÇU DE TEST — adresse et solde fictifs')
+        self.app.tabs.select(2)
+        self.app.update()
+        self.capture('recevoir-test.png')
         self.app.clear_wallet()
         self.assertFalse(self.app.address)
         self.assertEqual(len(self.app.table.get_children()), 0)
@@ -48,6 +53,15 @@ class GuiTests(unittest.TestCase):
             time.sleep(0.01)
         self.assertEqual(values, [42])
         self.assertFalse(self.app.busy)
+
+    def capture(self, name):
+        folder = os.environ.get('ANZERO_SCREENSHOT_DIR')
+        if folder:
+            from PIL import ImageGrab
+            Path(folder).mkdir(parents=True, exist_ok=True)
+            self.app.update()
+            x, y = self.app.winfo_rootx(), self.app.winfo_rooty()
+            ImageGrab.grab(bbox=(x, y, x + self.app.winfo_width(), y + self.app.winfo_height())).save(Path(folder) / name)
 
     def test_clean_close_without_wallet(self):
         self.app.close()

@@ -52,8 +52,17 @@ class App(tk.Tk):
         self.history_tab()
         self.status = tk.StringVar(value='Choisissez le moteur ANzero et démarrez-le dans Connexion.')
         ttk.Label(self, textvariable=self.status, wraplength=970, padding=(22, 12)).pack(fill='x')
-        self.after(100, self.poll)
+        self.poll_id = self.after(100, self.poll)
         self.update_actions()
+
+    def destroy(self):
+        self.closing = True
+        if getattr(self, 'poll_id', None):
+            try:
+                self.after_cancel(self.poll_id)
+            except tk.TclError:
+                pass
+        super().destroy()
 
     def page(self, label):
         frame = ttk.Frame(self.tabs, padding=22)
@@ -184,7 +193,7 @@ class App(tk.Tk):
             if not self.closing:
                 self.update_actions()
         if not self.closing:
-            self.after(100, self.poll)
+            self.poll_id = self.after(100, self.poll)
 
     def start(self):
         binary, directory, daemon = self.binary.get(), self.directory.get(), self.daemon.get()
