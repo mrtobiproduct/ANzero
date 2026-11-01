@@ -96,7 +96,7 @@ class App(tk.Tk):
         ttk.Label(p, text='19090 : tunnel Tor du kit · 19181 : nœud local du kit. Le wallet ne démarre pas Tor automatiquement.\nUn nœud distant est toujours traité comme non fiable.', wraplength=850).pack(anchor='w', pady=10)
         self.action(p, 'Démarrer le moteur local', self.start, lambda: self.wallet is None)
         self.action(p, 'Appliquer le nœud', self.set_node, lambda: self.opened)
-        ttk.Label(p, text='Les clés ne sont jamais envoyées au nœud. Celui-ci peut observer vos requêtes.\nL’application ne télécharge ni ne met à jour automatiquement le moteur.', wraplength=850).pack(anchor='w', pady=10)
+        ttk.Label(p, text='Vos clés restent sur cet appareil. Aucune mise à jour automatique du moteur.', wraplength=850).pack(anchor='w', pady=10)
 
     def wallet_tab(self):
         p = self.page('Portefeuille')
