@@ -45,6 +45,7 @@ class Engine:
                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 creationflags=flags)
             self.rpc = Rpc(port, user, password, timeout=2)
+            last_error = 'Aucune réponse'
             for _ in range(100):
                 if self.process.poll() is not None:
                     raise WalletError("Le moteur s’est arrêté au démarrage. Vérifiez le binaire et ses dépendances.")
@@ -52,9 +53,10 @@ class Engine:
                     self.rpc.call('get_version')
                     self.rpc.timeout = 120
                     return self.rpc
-                except WalletError:
+                except WalletError as exc:
+                    last_error = str(exc)
                     time.sleep(0.1)
-            raise WalletError("Le moteur ne répond pas après 10 secondes.")
+            raise WalletError("Le moteur ne répond pas après 10 secondes : " + last_error)
         except Exception:
             self.abort_start()
             raise

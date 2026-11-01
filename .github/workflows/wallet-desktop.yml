@@ -34,10 +34,26 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential cmake pkg-config libboost-all-dev libssl-dev libzmq3-dev libsodium-dev libunbound-dev libunwind-dev liblzma-dev libreadline-dev libexpat1-dev libusb-1.0-0-dev libhidapi-dev
+      - name: Restore compiled wallet cache
+        uses: actions/cache/restore@v4
+        with:
+          path: build/native
+          key: anzero-wallet-rpc-ubuntu24-${{ hashFiles('source/**') }}
       - name: Configure ANzero
         run: cmake -S source -B build/native -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF -DBUILD_GUI_DEPS=OFF -DBUILD_DOCUMENTATION=OFF -DBUILD_SHARED_LIBS=OFF -DUSE_DEVICE_TREZOR=OFF -DMANUAL_SUBMODULES=ON
       - name: Build real wallet RPC
         run: cmake --build build/native --target wallet_rpc_server --parallel 2
+      - name: Save compiled wallet cache
+        uses: actions/cache/save@v4
+        with:
+          path: build/native
+          key: anzero-wallet-rpc-ubuntu24-${{ hashFiles('source/**') }}
+      - name: Upload backend for diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANzero-backend-unvalidated
+          path: build/native/bin/monero-wallet-rpc
+          retention-days: 3
       - name: Create, restore and reopen empty test wallets
         env:
           ANZERO_RPC_BINARY: ${{ github.workspace }}/build/native/bin/monero-wallet-rpc

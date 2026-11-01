@@ -78,6 +78,8 @@ class Rpc:
             result = json.loads(raw)
         except WalletError:
             raise
+        except urllib.error.HTTPError as exc:
+            raise WalletError(f'Le moteur répond HTTP {exc.code}.') from None
         except (OSError, ValueError, urllib.error.URLError, http.client.HTTPException):
             # Do not echo response bodies, URLs, credentials or wallet parameters.
             raise WalletError("Communication avec le moteur interrompue. Pour un envoi, vérifiez l’historique avant toute nouvelle tentative.") from None
