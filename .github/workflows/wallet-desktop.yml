@@ -39,10 +39,10 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: build/native
-          key: anzero-wallet-rpc-ubuntu24-${{ hashFiles('source/**') }}
+          key: anzero-wallet-rpc-ubuntu24-portable-v1-${{ hashFiles('source/**') }}
       - name: Configure ANzero
         if: steps.rpc-cache.outputs.cache-hit != 'true'
-        run: cmake -S source -B build/native -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF -DBUILD_GUI_DEPS=OFF -DBUILD_DOCUMENTATION=OFF -DBUILD_SHARED_LIBS=OFF -DUSE_DEVICE_TREZOR=OFF -DMANUAL_SUBMODULES=ON
+        run: cmake -S source -B build/native -DCMAKE_BUILD_TYPE=Release -DARCH=default -DBUILD_TESTS=OFF -DBUILD_GUI_DEPS=OFF -DBUILD_DOCUMENTATION=OFF -DBUILD_SHARED_LIBS=OFF -DUSE_DEVICE_TREZOR=OFF -DMANUAL_SUBMODULES=ON
       - name: Build real wallet RPC
         if: steps.rpc-cache.outputs.cache-hit != 'true'
         run: cmake --build build/native --target wallet_rpc_server --parallel 2
@@ -51,7 +51,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: build/native
-          key: anzero-wallet-rpc-ubuntu24-${{ hashFiles('source/**') }}
+          key: anzero-wallet-rpc-ubuntu24-portable-v1-${{ hashFiles('source/**') }}
       - name: Upload backend for diagnostics
         uses: actions/upload-artifact@v4
         with:
