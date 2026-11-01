@@ -1,0 +1,82 @@
+{
+  "package": "ANzero sources experimental",
+  "date": "2026-10-30",
+  "status": "experimental; not an audited production release",
+  "source_inputs": [
+    {
+      "name": "an0crime-audit(1).zip",
+      "sha256": "59140f06cc3b6553dbd3f5a78ec2dd6204d2f0cb5fbeda06ce19ca02a72acf01"
+    },
+    {
+      "name": "an0-sources-wallet-20261021-135536.zip",
+      "sha256": "d1a979b41bc826cd234bcaf6fbc92655dfed65038306748e96873b9969ace35d"
+    }
+  ],
+  "monero_base_commit": "22578c3f7d7b4b6dd85ff7daa42a827d97cc53d0",
+  "latest_overlay_difference": "src/cryptonote_config.h: fee rounding 0 -> 2; generated Trezor protobuf files also supplied",
+  "packaging_changes": [
+    "std::make_unsigned replaces boost::make_unsigned in binary_archive.h (4 uses and include)",
+    "Original upstream README renamed; package README added; obsolete Dockerfile and GitHub workflows excluded",
+    "Historical tests/data and private-key-like fixture file extensions excluded; tests incomplete and disabled by default"
+  ],
+  "address_format": "legacy AN0 X8; ANzero text-prefix experiment NOT included",
+  "critical_consensus_files_unchanged_from_latest_overlay": {
+    "src/cryptonote_config.h": "1747c8b9e7e3feb6b80890306d06d3c5db7163e716eb2b77eae7f5568599f500",
+    "src/cryptonote_basic/cryptonote_basic_impl.cpp": "20ff48a20d85285fd438599df31288ead5da46c2614f42e9ac5b6ee1aacf21cc",
+    "src/cryptonote_core/cryptonote_tx_utils.cpp": "382f0f71a8b2c2bcdf5dd20f6effe2c1e2a083cf6831ac4593dc066923a57066",
+    "src/hardforks/hardforks.cpp": "d3acc5fe3c2c2ab54363d078db5127ab5519c8618b1b63c4170ca020bac51f60"
+  },
+  "excluded_original_entries": [
+    ".github/FUNDING.yml",
+    ".github/actions/set-make-job-count/action.yml",
+    ".github/workflows/build.yml",
+    ".github/workflows/depends.yml",
+    ".github/workflows/gitian.yml",
+    "Dockerfile",
+    "tests/data/account-002bee2f8e16f5de4db0d3b8ce9227c8c0b7f9688348b028e022cb43f210968b40a69cdc8531fd4a2e7c9e144eec48bb477733d70ce5f9b85338a07cb10b849ad8fb",
+    "tests/data/account-007af2d7c5ffd8f69005debae820207820805e28c7d7a16714591143f56fb51e2b91ad0c1a535567e6292b321773df5e5aaace00fe767c4f09de452838575357ca9f",
+    "tests/data/account-009b82d66dfaaba55a581913fa09d6c5bebe179cd73731781265c96e9e630dcd27fd5d20e7f1d0fa42619de9ca8fe4c0659f6959b2bebb15079cdaed07a442a78486",
+    "tests/data/account-00aff84db50d6a54dd56051379f6c336fdd330d1cb11e7523bbf71f30b1ae760fa47ace8679b6486f79429980fd2331715a631f5729db284eb1fc6f108aeb7a7f4fe",
+    "tests/data/fuzz/base58/ENC1",
+    "tests/data/fuzz/base58/ENC2",
+    "tests/data/fuzz/block/BLOCK1",
+    "tests/data/fuzz/block/BLOCK2",
+    "tests/data/fuzz/bulletproof/BP0",
+    "tests/data/fuzz/cold-outputs/out-all-6",
+    "tests/data/fuzz/cold-outputs/out-none-6",
+    "tests/data/fuzz/cold-transaction/CTX1",
+    "tests/data/fuzz/http-client/RESP1",
+    "tests/data/fuzz/levin/LEVIN1",
+    "tests/data/fuzz/load-from-binary/BINARY1",
+    "tests/data/fuzz/load-from-json/JSON1",
+    "tests/data/fuzz/parse-url/URL1",
+    "tests/data/fuzz/parse-url/URL2",
+    "tests/data/fuzz/signature/SIG1",
+    "tests/data/fuzz/signature/SIG2",
+    "tests/data/fuzz/transaction/TX1",
+    "tests/data/fuzz/transaction/TX2",
+    "tests/data/fuzz/tx-extra/TXEXTRA1",
+    "tests/data/fuzz/tx-extra/TXEXTRA2",
+    "tests/data/fuzz/utf8/UTF8_1",
+    "tests/data/fuzz/utf8/UTF8_2",
+    "tests/data/node/banlist_1.txt",
+    "tests/data/outputs",
+    "tests/data/sha256sum/CLSAG.pdf",
+    "tests/data/sha256sum/empty.txt",
+    "tests/data/sha256sum/small_file.txt",
+    "tests/data/signed_monero_tx",
+    "tests/data/ssl/README.md",
+    "tests/data/ssl/test.crt",
+    "tests/data/txs/bpp_tx_e89415.bin",
+    "tests/data/unsigned_monero_tx",
+    "tests/data/wallet_00fd416a",
+    "tests/data/wallet_9svHk1"
+  ],
+  "build_validation": "User reported successful wallet CLI build on Redmi/Termux with compatibility fix; full community package build not reproduced here",
+  "remaining_critical_issue": "Historical fixed PoW hash exception at height 202612 remains; coordinated correction required before that height",
+  "repository_update": {
+    "date": "2026-10-31",
+    "change": "Remove unconditional PoW shortcut at height 202612",
+    "validation": "13 packaging tests passed; full consensus integration tests pending"
+  }
+}
