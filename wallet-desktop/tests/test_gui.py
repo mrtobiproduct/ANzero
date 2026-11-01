@@ -30,6 +30,7 @@ class GuiTests(unittest.TestCase):
     def test_render_and_lock_clear_private_display(self):
         self.app.opened = True
         self.app.backed_up = True
+        self.app.update_actions()
         self.app.render(({'balance': 123456789, 'unlocked_balance': 100000000},
             {'address': 'X8' + 'a' * 95}, {'height': 100},
             {'in': [{'timestamp': 1700000000, 'amount': 123456789, 'txid': 'a' * 64, 'confirmations': 5}]}))

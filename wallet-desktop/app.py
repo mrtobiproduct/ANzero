@@ -51,7 +51,7 @@ class App(tk.Tk):
         self.send_tab()
         self.history_tab()
         self.status = tk.StringVar(value='Choisissez le moteur ANzero et démarrez-le dans Connexion.')
-        ttk.Label(self, textvariable=self.status, wraplength=970, padding=(22, 12)).pack(fill='x')
+        ttk.Label(self, textvariable=self.status, wraplength=970, padding=(22, 9)).pack(side='bottom', fill='x', before=self.tabs)
         self.poll_id = self.after(100, self.poll)
         self.update_actions()
 
@@ -65,7 +65,7 @@ class App(tk.Tk):
         super().destroy()
 
     def page(self, label):
-        frame = ttk.Frame(self.tabs, padding=22)
+        frame = ttk.Frame(self.tabs, padding=16)
         self.tabs.add(frame, text=label)
         return frame
 
