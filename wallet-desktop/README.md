@@ -28,6 +28,19 @@ python3 wallet-desktop/app.py
 
 WSL needs a graphical environment such as WSLg. This is a Linux GUI in WSL, not a native Windows installer. This environment has not been used to validate WSLg compatibility.
 
+### Downloadable Linux test build
+
+A compiled generic-x86-64 backend and the Python interface are available as the `ANzero-desktop-linux-experimental` artifact of the [validated build](https://github.com/mrtobiproduct/ANzero/actions/runs/41332697288). GitHub login/access to this private repository is required. Artifacts expire after 14 days; source builds remain available.
+
+Extract the entire archive, preserving its `wallet-desktop/` and `build/native/bin/` folders. This binary was built on Ubuntu 24.04; use that environment or compile locally if your distribution is older/incompatible. Linux runtime dependencies include Tkinter, Boost 1.83, HIDAPI/libusb, libsodium, libunbound, OpenSSL and readline. The dependency installation in `../docs/BUILD.md` covers these. After extraction:
+
+```bash
+chmod +x build/native/bin/monero-wallet-rpc
+python3 wallet-desktop/app.py
+```
+
+The default backend path is detected automatically in this layout. Tor/node connectivity is still configured separately. This is an experimental Linux package, not a Windows executable or an independently audited release.
+
 ### Native Windows
 
 Install Python including Tcl/Tk, then double-click `start-wallet.cmd`. Select a **native Windows ANzero wallet RPC `.exe`**. A Linux binary from WSL cannot be selected here. A native backend `.exe` and a bundled Windows installer are **not supplied or validated** in v0.1. Use the WSL GUI path if you only have a Linux backend.
@@ -69,7 +82,7 @@ On relay interruption, **check history and the prepared transaction's status bef
 python3 -m unittest discover -s wallet-desktop/tests -v
 ```
 
-Local initial validation: 20 unit/transport/process tests passed. Four real-Tk smoke tests were skipped without a display; the real-engine test was skipped without an ANzero binary. These tests do **not** validate real transfers, network consensus, Windows builds or anonymity.
+Validation on GitHub Ubuntu 24.04: 20 unit/transport/process tests and four real-Tk smoke tests passed. The real ANzero RPC compiled successfully with `ARCH=default`; the offline create/25-word restore/wrong-password/reopen test also passed. GUI screenshots were inspected. These tests do **not** validate real transfers, network consensus, Windows builds or anonymity. On a local machine without a display or backend, the corresponding tests are explicitly skipped.
 
 To run the optional real-engine test after compiling:
 
@@ -81,7 +94,7 @@ This creates temporary **empty test wallets**, checks wrong-password rejection, 
 
 ## Remaining before a release
 
-- Validate real wallet creation/restoration and GUI rendering on the supported OSes.
+- Validate GUI and backend behavior on additional supported OSes, especially Windows and WSLg.
 - Test two independently operated nodes, actual funds/fees, cancellation, insufficient decoys, immature mining rewards, outages and restart.
 - Package/sign native executables, review dependencies and binary provenance.
 - Revisit backups UX, auto-lock, seed redisplay with reauthentication, account management, subaddress creation and automated Tor lifecycle.
