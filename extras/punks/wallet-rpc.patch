@@ -1,0 +1,69 @@
+--- a/source/src/wallet/wallet_rpc_server.cpp
++++ b/source/src/wallet/wallet_rpc_server.cpp
+@@ -1276,6 +1276,48 @@
+     if (!validate_transfer(req.destinations, req.payment_id, dsts, extra, true, er))
+     {
+       return false;
++    }
++
++    // ANzero inscriptions: prepare only, never auto-relay.
++    if (!req.an0_inscription_hex.empty())
++    {
++      if (!req.do_not_relay || !req.get_tx_hex ||
++          !req.payment_id.empty() || !extra.empty())
++      {
++        er.code = WALLET_RPC_ERROR_CODE_GENERIC_TRANSFER_ERROR;
++        er.message = "AN0 inscriptions require do_not_relay=true, get_tx_hex=true and no payment ID";
++        return false;
++      }
++
++      cryptonote::blobdata payload;
++      const auto hex_size = req.an0_inscription_hex.size();
++      if ((hex_size != 368 && hex_size != 460) ||
++          !epee::string_tools::parse_hexstr_to_binbuff(req.an0_inscription_hex, payload))
++      {
++        er.code = WALLET_RPC_ERROR_CODE_BAD_HEX;
++        er.message = "Invalid AN0 inscription hex";
++        return false;
++      }
++
++      const bool image = payload.size() == 184 && payload.compare(0, 4, "AN0I") == 0 &&
++          payload[4] == 1 && payload[5] == 16 && payload[6] == 16 && payload[7] == 16;
++      const bool ownership = payload.size() == 230 && payload.compare(0, 4, "AN0O") == 0 &&
++          payload[4] == 1 && (payload[5] == 1 || payload[5] == 2) && payload[6] == 0 &&
++          static_cast<unsigned char>(payload[7]) >= 1 &&
++          static_cast<unsigned char>(payload[7]) <= 128 && payload.compare(137, 5, "SigV2") == 0;
++      if (!image && !ownership)
++      {
++        er.code = WALLET_RPC_ERROR_CODE_GENERIC_TRANSFER_ERROR;
++        er.message = "Unsupported AN0 inscription format";
++        return false;
++      }
++
++      if (!cryptonote::add_extra_nonce_to_tx_extra(extra, payload))
++      {
++        er.code = WALLET_RPC_ERROR_CODE_GENERIC_TRANSFER_ERROR;
++        er.message = "Could not attach AN0 inscription payload";
++        return false;
++      }
+     }
+
+     try
+--- a/source/src/wallet/wallet_rpc_server_commands_defs.h
++++ b/source/src/wallet/wallet_rpc_server_commands_defs.h
+@@ -605,6 +605,7 @@
+       uint64_t ring_size;
+       uint64_t unlock_time;
+       std::string payment_id;
++      std::string an0_inscription_hex;
+       bool get_tx_key;
+       bool do_not_relay;
+       bool get_tx_hex;
+@@ -619,6 +620,7 @@
+         KV_SERIALIZE_OPT(ring_size, (uint64_t)0)
+         KV_SERIALIZE(unlock_time)
+         KV_SERIALIZE(payment_id)
++        KV_SERIALIZE_OPT(an0_inscription_hex, std::string())
+         KV_SERIALIZE(get_tx_key)
+         KV_SERIALIZE_OPT(do_not_relay, false)
+         KV_SERIALIZE_OPT(get_tx_hex, false)
