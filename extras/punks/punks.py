@@ -224,6 +224,29 @@ def mint(lab, punk, payload, state_dir):
         return registered
 
 
+def show(lab, punk, output):
+    entry = scan(lab)["punks"].get(str(punk))
+    if entry is None:
+        raise RuntimeError(f"Punk #{punk:04d} is not registered.")
+    tx = lab.transactions([entry["image_tx"]]).get(entry["image_tx"])
+    if tx is None or tx["in_pool"]:
+        raise RuntimeError("The image transaction is not confirmed. Refresh the registry and retry.")
+    extra = bytes(json.loads(tx["as_json"])["extra"])
+    payload = extra[36:220]
+    if (extra[:1] != b"\x01" or extra[33:36] != IMAGE_TAG
+            or len(payload) != 184 or not payload.startswith(IMAGE_HEADER)):
+        raise RuntimeError("The confirmed transaction has an invalid image payload.")
+    try:
+        from PIL import Image
+        from generate import decode
+    except ImportError as error:
+        raise RuntimeError("Install Pillow from extras/punks/requirements.txt to export a PNG.") from error
+    image = decode(payload).resize((512, 512), Image.Resampling.NEAREST)
+    with output.open("xb") as file:
+        image.save(file, format="PNG")
+    return dict(punk=punk, **entry, png=str(output))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--node-port", type=int, default=19281)
@@ -236,12 +259,15 @@ def main():
     mint_parser.add_argument("image", type=Path, metavar="IMAGE.an0i")
     mint_parser.add_argument("--state-dir", type=Path, required=True)
     mint_parser.add_argument("--broadcast", action="store_true", required=True)
+    show_parser = subcommands.add_parser("show", help="export a confirmed inscription as a PNG")
+    show_parser.add_argument("punk", type=int, metavar="ID")
+    show_parser.add_argument("--output", type=Path, required=True, metavar="FILE.png")
     args = parser.parse_args()
     if any(not 1 <= p <= 65535 for p in (args.node_port, args.wallet_port)):
         parser.error("Ports must be between 1 and 65535.")
     if args.node_port == args.wallet_port:
         parser.error("The node and wallet ports must differ.")
-    if args.command == "mint" and not 1 <= args.punk <= 128:
+    if args.command in ("mint", "show") and not 1 <= args.punk <= 128:
         parser.error("Punk IDs must be between 1 and 128.")
     login = args.wallet_login_file or Path(f"monero-wallet-rpc.{args.wallet_port}.login")
     lab = Lab(args.node_port, args.wallet_port, login)
@@ -249,6 +275,8 @@ def main():
         lab.regtest_only()
         if args.command == "list":
             result = scan(lab)
+        elif args.command == "show":
+            result = show(lab, args.punk, args.output)
         else:
             result = mint(lab, args.punk, args.image.read_bytes(), args.state_dir)
         print(json.dumps(result, indent=2))

@@ -113,6 +113,19 @@ Consulte les propriétaires et l'historique des inscriptions confirmées.
 python3 extras/punks/punks.py --wallet-login-file "$lab/monero-wallet-rpc.19283.login" list
 ```
 
+Pour voir l'image confirmée du Punk, décode son inscription en PNG. La sortie
+indique aussi l'adresse du propriétaire et le TXID de l'image. Le fichier
+PNG doit avoir un nouveau nom.
+
+```bash
+"$lab/venv/bin/python" extras/punks/punks.py \
+  --wallet-login-file "$lab/monero-wallet-rpc.19283.login" \
+  show 2 --output "$lab/punk-0002.png"
+```
+
+Sous WSL, `explorer.exe "$(wslpath -w "$lab")"` ouvre le dossier dans
+l'Explorateur Windows.
+
 Les clés du wallet, le fichier `.login` et le dossier d'état restent sur la
 machine du participant. Les options `--node-port` et `--wallet-port`
 permettent de réutiliser un labo local qui écoute sur d'autres ports.
