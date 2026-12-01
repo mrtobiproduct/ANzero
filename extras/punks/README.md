@@ -1,5 +1,7 @@
 # ANzero Punks en ligne de commande
 
+[Guide du mint sur le mainnet ANzero](MAINNET.md).
+
 Kit de laboratoire pour inscrire un Punk localement et relire le registre des
 propriétaires. Le wallet signe l'inscription et le nœud de test confirme les
 deux transactions. Le registre reconnaît les revendications et les transferts

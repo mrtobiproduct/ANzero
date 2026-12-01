@@ -37,6 +37,7 @@ The default Tor SOCKS port in this kit is 19050, not older development ports 905
 ## Punks lab
 
 [Terminal-only inscription kit for local regtest](extras/punks/README.md).
+[Mainnet mint from the terminal](extras/punks/MAINNET.md).
 
 ## Validation status
 
