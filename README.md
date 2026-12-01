@@ -34,6 +34,10 @@ Follow [numbered sessions: wallet, Tor, mining and node](docs/DEMARRAGE.md). Cre
 
 The default Tor SOCKS port in this kit is 19050, not older development ports 9050/9052. The public onion endpoint is a best-effort bootstrap service, not guaranteed hosting. Administrative RPC remains local. A participant node validates independently but requires an additional operator setup to accept inbound onion peers.
 
+## Punks lab
+
+[Terminal-only inscription kit for local regtest](extras/punks/README.md).
+
 ## Validation status
 
 The unconditional fixed PoW hash at height 202612 has been removed. The corrected daemon was compiled by the operator on Ubuntu WSL; two local nodes connected via Tor and reported the same height 6727 and tip hash, with subsequent chain progress. This is an operator-reported operational test, not independent audit evidence.
