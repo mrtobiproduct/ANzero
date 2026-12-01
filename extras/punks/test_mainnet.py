@@ -1,6 +1,8 @@
 """Tests for the bundled collection and mainnet inscription registry."""
 
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
@@ -13,6 +15,28 @@ class MainnetTests(unittest.TestCase):
         catalog = mainnet.load_catalog()
         self.assertEqual(list(catalog), list(range(1, 129)))
         self.assertEqual(len(set(catalog.values())), 128)
+
+    def test_png_is_hidden_until_ownership_is_confirmed(self):
+        owner = "X8" + "A" * 95
+        image, claim, genesis = "1" * 64, "2" * 64, "3" * 64
+        payload = mainnet.load_catalog()[1]
+        lab = Mock()
+        lab.call.return_value = {"signature": "SigV2" + "A" * 88}
+        lab.verify.return_value = True
+        with TemporaryDirectory() as directory:
+            state = Path(directory)
+            png = state / "punk.png"
+            args = (lab, genesis, 1, payload, owner, state, png, 10000000, None)
+            with patch("builtins.print"), patch.object(mainnet, "stage", side_effect=[image, None]):
+                mainnet.run_mint(*args)
+            self.assertFalse(png.exists())
+            confirmed = {1: dict(txid=claim, image=image, owner=owner, height=2)}
+            with (patch("builtins.print"),
+                  patch.object(mainnet, "stage", side_effect=[image, claim]),
+                  patch.object(mainnet, "is_bound"),
+                  patch.object(mainnet, "scan_claims", return_value=confirmed)):
+                mainnet.run_mint(*args)
+            self.assertTrue(png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
 
     def test_registry_checks_payload_signature_and_first_valid_claim(self):
         catalog = mainnet.load_catalog()

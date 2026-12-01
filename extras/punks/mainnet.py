@@ -210,6 +210,7 @@ def run_mint(lab, genesis, punk, payload, owner, state, output, max_fee, known):
             raise RuntimeError(f"Le Punk #{punk:04d} a déjà été inscrit par une autre adresse.")
         export_claim(known, punk, payload, output)
         return
+    print(f"Punk #{punk:04d} · aperçu masqué jusqu'à la confirmation de propriété.")
     image_file, claim_file = state / "image.json", state / "claim.json"
     image = stage(lab, genesis, punk, payload, owner, "image", IMAGE_TAG, payload, image_file, max_fee)
     if image is None:
@@ -283,7 +284,7 @@ def main():
         if args.command == "show":
             known = scan_claims(lab, is_bound(lab, args.genesis), args.genesis, {args.punk: payload}).get(args.punk)
             if not known:
-                raise RuntimeError("Aucune revendication valide confirmée pour ce Punk.")
+                raise RuntimeError("Aperçu masqué : la revendication de ce Punk n'est pas confirmée.")
             export_claim(known, args.punk, payload, args.output)
             return 0
         owner = lab.call("get_address", wallet=True, account_index=0)["address"]

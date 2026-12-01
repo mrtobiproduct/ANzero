@@ -45,9 +45,9 @@ cd "$rpc_dir" &&
 
 ## Choisir un numéro et minter
 
-Les visuels des **128 Punks**, de #0001 à #0128, sont fournis dans le dépôt.
-Le CLI vérifie leurs empreintes SHA-256 avant de proposer un envoi. Il utilise
-Python 3 et curl. Tu peux conserver le générateur pour régénérer les visuels.
+Le mint présente les **128 Punks** par numéro, de #0001 à #0128. Les aperçus
+sont masqués pendant la sélection et pendant l'attente de confirmation.
+Le CLI utilise Python 3 et curl.
 
 Depuis la racine du clone, renseigne le hash du bloc 0 de ton nœud de confiance
 et l'adresse publique principale du wallet. L'exemple fixe un plafond de
@@ -91,7 +91,8 @@ curl -fsS --noproxy '*' -H 'Content-Type: application/json' \
 Le CLI affiche le TXID, l'adresse et les frais avant chaque soumission.
 Saisis `MINT` pour autoriser l'envoi. Relance la **même commande** après
 chaque confirmation. Le journal de reprise est sous
-`~/.local/state/anzero-punks-mainnet/` et le PNG est exporté à la fin.
+`~/.local/state/anzero-punks-mainnet/`. Le PNG est révélé après confirmation
+de la revendication de propriété.
 
 ## Relire une inscription confirmée
 

@@ -36,8 +36,8 @@ The default Tor SOCKS port in this kit is 19050, not older development ports 905
 
 ## AN0 Punks
 
-The terminal kit includes all 128 official pixel images. List available IDs,
-mint a Punk on mainnet, or export a confirmed inscription as a PNG.
+List the 128 IDs and mint an available Punk on mainnet. The CLI reveals the
+PNG after the ownership transaction is confirmed.
 [Mainnet guide](extras/punks/MAINNET.md) · [Local regtest guide](extras/punks/README.md)
 
 ## Validation status
