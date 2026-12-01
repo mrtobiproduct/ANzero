@@ -39,6 +39,28 @@ class SealedTests(unittest.TestCase):
         ):
             return sealed.Drop(self.lab, self.genesis, self.catalog, self.manifest, self.digest)
 
+    def test_official_manifest_is_pinned_and_preserves_known_punks(self):
+        manifest = json.loads(sealed.ACTIVE_MANIFEST.read_text())
+        legacy, available = sealed.split_ids(manifest)
+        self.assertEqual(sealed.manifest_hash(manifest), sealed.ACTIVE_SHA256)
+        self.assertEqual(set(legacy), {2, 3, 4})
+        self.assertEqual(len(available), 125)
+
+    def test_inventory_preserves_earlier_claim_and_skips_late_legacy_claim(self):
+        drop = self.drop()
+        with patch.object(sealed, "is_bound", return_value={"height": 30}), patch.object(
+            sealed, "scan_claims", side_effect=[
+                {5: {"height": 23}, 6: {"height": 23}},
+                {2: {"height": 14}, 5: {"height": 24}, 6: {"height": 23}},
+            ]
+        ):
+            inventory = drop.inventory()
+        self.assertEqual(set(inventory["claimed"]), {5})
+        self.assertEqual(set(inventory["legacy"]), {2, 6})
+        self.assertEqual(len(inventory["available"]), 125)
+        self.assertNotIn(5, inventory["available"])
+        self.assertNotIn(6, inventory["available"])
+
     def test_manifest_cannot_replace_existing_punk(self):
         self.manifest["sealed"]["2"] = self.manifest["legacy"].pop("2")
         self.digest = sealed.manifest_hash(self.manifest)

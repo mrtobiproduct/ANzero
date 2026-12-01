@@ -36,9 +36,9 @@ The default Tor SOCKS port in this kit is 19050, not older development ports 905
 
 ## AN0 Punks
 
-List the 128 IDs and mint an available Punk on mainnet. The CLI reveals the
-PNG after the ownership transaction is confirmed.
-[Mainnet guide](extras/punks/MAINNET.md) · [Local regtest guide](extras/punks/README.md)
+The sealed catalog is active. The original Punks #0002, #0003 and #0004 are
+preserved. The other 125 IDs have new private visuals revealed after a
+confirmed mint. [Sealed mint guide](extras/punks/SEALED.md) · [Active public manifest](extras/punks/active-sealed.json)
 
 ## Validation status
 

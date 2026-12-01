@@ -269,6 +269,10 @@ def main():
     if args.command != "list" and not args.output.parent.is_dir():
         parser.error("Le dossier de sortie du PNG n'existe pas.")
 
+    if (Path(__file__).with_name("active-sealed.json").is_file()
+            and args.command in ("list", "mint")):
+        parser.error("Catalogue scellé actif : utilise sealed.py list ou sealed.py mint.")
+
     os.umask(0o077)
     lab = Lab(args.node_port, args.wallet_port, args.wallet_login_file)
     try:

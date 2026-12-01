@@ -16,6 +16,8 @@ from punks import ADDRESS, IMAGE_HEADER, IMAGE_TAG, Lab, OWNER_HEADER, OWNER_TAG
 from punks import canonical, save_json
 
 PROTOCOL = "ANZERO-PUNKS-SEALED-v2"
+ACTIVE_MANIFEST = Path(__file__).with_name("active-sealed.json")
+ACTIVE_SHA256 = "a2573a36fa276ef78e6aeef1ceb974c7566552cbfd16251fd773538e6be4e219"
 
 
 def commitment(genesis, punk, salt, payload):
@@ -133,6 +135,19 @@ class Drop:
             raise RuntimeError(f"Le Punk #{punk:04d} avait déjà une inscription d'origine.")
         return sealed
 
+    def inventory(self):
+        status = is_bound(self.lab, self.genesis)
+        payloads = {punk: self.committed_payload(punk) for punk in self.sealed}
+        claims = scan_claims(self.lab, status, self.genesis, payloads, message=self.message)
+        claims = {punk: claim for punk, claim in claims.items() if claim["height"] > self.snapshot["height"]}
+        old = scan_claims(self.lab, status, self.genesis, self.catalog)
+        for punk, original in old.items():
+            if punk in claims and original["height"] <= claims[punk]["height"]:
+                del claims[punk]
+        legacy = {punk: claim for punk, claim in old.items() if punk not in claims}
+        return dict(height=status["height"] - 1, legacy=legacy, claimed=claims,
+                    available=sorted(self.sealed.keys() - legacy.keys() - claims.keys()))
+
     def mint(self, punk, owner, state, max_fee):
         payload = self.committed_payload(punk)
         if self.lab.call("get_address", wallet=True, account_index=0)["address"] != owner:
@@ -207,28 +222,35 @@ def main():
     parser.add_argument("--node-port", type=int, default=19081)
     parser.add_argument("--wallet-port", type=int, required=True)
     parser.add_argument("--wallet-login-file", type=Path, required=True)
-    parser.add_argument("--genesis", required=True)
+    parser.add_argument("--genesis", help="hash genesis attendu, déduit du manifeste officiel par défaut")
     commands = parser.add_subparsers(dest="action", required=True)
 
     prepare = commands.add_parser("seal", help="préparer le catalogue depuis les attributions confirmées")
     prepare.add_argument("--private-dir", type=Path, required=True)
     prepare.add_argument("--output", type=Path, required=True)
-    for action in ("mint", "reveal", "show"):
+    for action in ("list", "mint", "reveal", "show"):
         command = commands.add_parser(action)
-        command.add_argument("punk", type=int, choices=range(1, 129), metavar="NUMERO")
-        command.add_argument("--manifest", type=Path, required=True)
-        command.add_argument("--manifest-sha256", required=True)
+        if action != "list":
+            command.add_argument("punk", type=int, choices=range(1, 129), metavar="NUMERO")
+        command.add_argument("--manifest", type=Path)
+        command.add_argument("--manifest-sha256")
         if action == "mint":
             command.add_argument("--address", required=True)
             command.add_argument("--max-fee-atomic", type=int, required=True)
-        else:
+        elif action in ("reveal", "show"):
             command.add_argument("--opening", type=Path, required=True)
             command.add_argument("--output", type=Path, required=True)
 
     args = parser.parse_args()
-    if (not TXID.fullmatch(args.genesis) or args.node_port == args.wallet_port
+    if (args.node_port == args.wallet_port
             or not all(1 <= port <= 65535 for port in (args.node_port, args.wallet_port))):
-        parser.error("Hash genesis ou ports invalides.")
+        parser.error("Ports invalides.")
+    if args.genesis is not None and not TXID.fullmatch(args.genesis):
+        parser.error("Hash genesis invalide.")
+    if args.action == "seal" and args.genesis is None:
+        parser.error("La préparation d'un catalogue exige --genesis.")
+    if args.action != "seal" and bool(args.manifest) != bool(args.manifest_sha256):
+        parser.error("Indique --manifest et --manifest-sha256 ensemble.")
     if args.action == "mint" and (not ADDRESS.fullmatch(args.address) or args.max_fee_atomic < 0):
         parser.error("Adresse principale ou plafond de frais invalide.")
     os.umask(0o077)
@@ -238,10 +260,13 @@ def main():
         if args.action == "seal":
             seal(lab, args.genesis, catalog, args.private_dir, args.output)
         else:
-            manifest = json.loads(args.manifest.read_text())
-            drop = Drop(lab, args.genesis, catalog, manifest, args.manifest_sha256)
-            if args.action == "mint":
-                state = (Path.home() / ".local/state/anzero-punks-sealed" / args.genesis
+            manifest = json.loads((args.manifest or ACTIVE_MANIFEST).read_text())
+            genesis = args.genesis or manifest["genesis"]
+            drop = Drop(lab, genesis, catalog, manifest, args.manifest_sha256 or ACTIVE_SHA256)
+            if args.action == "list":
+                print(json.dumps(drop.inventory(), indent=2))
+            elif args.action == "mint":
+                state = (Path.home() / ".local/state/anzero-punks-sealed" / genesis
                          / drop.digest / args.address / f"{args.punk:04d}")
                 drop.mint(args.punk, args.address, state, args.max_fee_atomic)
             else:
