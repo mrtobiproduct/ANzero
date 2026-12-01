@@ -63,7 +63,7 @@ def confirmed_payload(lab, txid, tag, payload, *, strict=True):
     return tx
 
 
-def scan_claims(node, status, genesis, payloads):
+def scan_claims(node, status, genesis, payloads, *, message=ownership_message):
     tip = status["height"] - 1
     print(f"Vérification des inscriptions jusqu'au bloc {tip}…", file=sys.stderr, flush=True)
     marker = OWNER_TAG + OWNER_HEADER + b"\x01"
@@ -116,7 +116,7 @@ def scan_claims(node, status, genesis, payloads):
                 image_tx = confirmed_payload(node, image, IMAGE_TAG, payloads[punk], strict=False)
                 if image_tx is None or image_tx["in_pool"] or image_tx["block_height"] >= wanted[txid]:
                     continue
-                if node.verify(ownership_message(genesis, punk, image, owner), owner, signature):
+                if node.verify(message(genesis, punk, image, owner), owner, signature):
                     found[punk] = dict(txid=txid, image=image, owner=owner, height=wanted[txid])
         if (end + 1) % 4096 == 0:
             print(f"Blocs vérifiés : {end + 1}/{tip + 1}", file=sys.stderr, flush=True)
@@ -133,7 +133,7 @@ def is_bound(node, genesis):
     return info
 
 
-def stage(lab, genesis, punk, image_payload, owner, label, tag, payload, journal, max_fee):
+def stage(lab, genesis, punk, image_payload, owner, label, tag, payload, journal, max_fee, *, guard=None):
     if journal.exists():
         draft = json.loads(journal.read_text())
     else:
@@ -158,7 +158,9 @@ def stage(lab, genesis, punk, image_payload, owner, label, tag, payload, journal
             print("Envoi annulé.")
             return None
         status = is_bound(lab, genesis)
-        if scan_claims(lab, status, genesis, {punk: image_payload}):
+        claimed = (scan_claims(lab, status, genesis, {punk: image_payload})
+                   if guard is None else guard(status))
+        if claimed:
             raise RuntimeError("Une revendication est maintenant visible. Envoi interrompu.")
         latest = mainnet(lab)
         if latest["top_block_hash"] != status["top_block_hash"]:

@@ -1,5 +1,7 @@
 # Inscrire un ANzero Punk sur le mainnet
 
+[Préparation et mint des Punks scellés](SEALED.md). Le guide ci-dessous couvre le catalogue d’origine.
+
 Le CLI prépare deux transactions ANzero. La première inscrit les pixels du
 Punk. La seconde associe l'image à une adresse par une signature de dépense.
 Les deux transactions renvoient 1 AN0 à l'adresse choisie et paient les frais
