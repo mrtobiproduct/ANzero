@@ -34,10 +34,11 @@ Follow [numbered sessions: wallet, Tor, mining and node](docs/DEMARRAGE.md). Cre
 
 The default Tor SOCKS port in this kit is 19050, not older development ports 9050/9052. The public onion endpoint is a best-effort bootstrap service, not guaranteed hosting. Administrative RPC remains local. A participant node validates independently but requires an additional operator setup to accept inbound onion peers.
 
-## Punks lab
+## AN0 Punks
 
-[Terminal-only inscription kit for local regtest](extras/punks/README.md).
-[Mainnet mint from the terminal](extras/punks/MAINNET.md).
+The terminal kit includes all 128 official pixel images. List available IDs,
+mint a Punk on mainnet, or export a confirmed inscription as a PNG.
+[Mainnet guide](extras/punks/MAINNET.md) · [Local regtest guide](extras/punks/README.md)
 
 ## Validation status
 
