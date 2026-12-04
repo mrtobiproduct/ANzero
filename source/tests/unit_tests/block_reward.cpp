@@ -37,56 +37,62 @@ using namespace cryptonote;
 namespace
 {
   //--------------------------------------------------------------------------------------------------------------------
-  class block_reward_and_already_generated_coins : public ::testing::Test
+  TEST(block_reward_emission, genesis_and_initial_reward)
   {
-  protected:
-    static const size_t current_block_weight = CRYPTONOTE_BLOCK_GRANTED_FULL_REWARD_ZONE_V1 / 2;
+    uint64_t reward = 0;
+    ASSERT_TRUE(get_block_reward(0, 1, 0, reward, 1, 0));
+    ASSERT_EQ(0u, reward);
 
-    bool m_block_not_too_big;
-    uint64_t m_block_reward;
-  };
-
-  #define TEST_ALREADY_GENERATED_COINS(already_generated_coins, expected_reward)                              \
-    m_block_not_too_big = get_block_reward(0, current_block_weight, already_generated_coins, m_block_reward,1); \
-    ASSERT_TRUE(m_block_not_too_big);                                                                         \
-    ASSERT_EQ(m_block_reward, expected_reward);
-
-  TEST_F(block_reward_and_already_generated_coins, handles_first_values)
-  {
-  	// 17592186044415 from neozaru, confirmed by fluffypony
-    TEST_ALREADY_GENERATED_COINS(0, UINT64_C(17592186044415));
-    TEST_ALREADY_GENERATED_COINS(m_block_reward, UINT64_C(17592169267200));
-    TEST_ALREADY_GENERATED_COINS(UINT64_C(2756434948434199641), UINT64_C(14963444829249));
+    for (const uint64_t height : {1u, 2u, 3u})
+    {
+      ASSERT_TRUE(get_block_reward(0, 1, 0, reward, 16, height));
+      ASSERT_EQ(UINT64_C(1000000000), reward);
+    }
   }
 
-  TEST_F(block_reward_and_already_generated_coins, correctly_steps_from_2_to_1)
+  TEST(block_reward_emission, halves_at_configured_block_boundaries)
   {
-    TEST_ALREADY_GENERATED_COINS(MONEY_SUPPLY - ((2 << 20) + 1), FINAL_SUBSIDY_PER_MINUTE);
-    TEST_ALREADY_GENERATED_COINS(MONEY_SUPPLY -  (2 << 20)     , FINAL_SUBSIDY_PER_MINUTE);
-    TEST_ALREADY_GENERATED_COINS(MONEY_SUPPLY - ((2 << 20) - 1), FINAL_SUBSIDY_PER_MINUTE);
+    uint64_t reward = 0;
+    ASSERT_EQ(UINT64_C(1050000), SUPPLY_HALVING_INTERVAL);
+    ASSERT_TRUE(get_block_reward(0, 1, 0, reward, 16, SUPPLY_HALVING_INTERVAL - 1));
+    ASSERT_EQ(UINT64_C(1000000000), reward);
+    ASSERT_TRUE(get_block_reward(0, 1, 0, reward, 16, SUPPLY_HALVING_INTERVAL));
+    ASSERT_EQ(UINT64_C(500000000), reward);
+    ASSERT_TRUE(get_block_reward(0, 1, 0, reward, 16, 2 * SUPPLY_HALVING_INTERVAL));
+    ASSERT_EQ(UINT64_C(250000000), reward);
   }
 
-  TEST_F(block_reward_and_already_generated_coins, handles_max)
+  TEST(block_reward_emission, enforces_cap_without_tail_emission)
   {
-    TEST_ALREADY_GENERATED_COINS(MONEY_SUPPLY - ((1 << 20) + 1), FINAL_SUBSIDY_PER_MINUTE);
-    TEST_ALREADY_GENERATED_COINS(MONEY_SUPPLY -  (1 << 20)     , FINAL_SUBSIDY_PER_MINUTE);
-    TEST_ALREADY_GENERATED_COINS(MONEY_SUPPLY - ((1 << 20) - 1), FINAL_SUBSIDY_PER_MINUTE);
-  }
+    uint64_t reward = 0;
+    ASSERT_EQ(UINT64_C(2100000000000000), MONEY_SUPPLY);
+    ASSERT_TRUE(get_block_reward(0, 1, MONEY_SUPPLY - 1, reward, 16, 1));
+    ASSERT_EQ(1u, reward);
+    ASSERT_TRUE(get_block_reward(0, 1, MONEY_SUPPLY, reward, 16, 1));
+    ASSERT_EQ(0u, reward);
+    ASSERT_FALSE(get_block_reward(0, 1, MONEY_SUPPLY + 1, reward, 16, 1));
 
+    ASSERT_TRUE(get_block_reward(0, 1, 0, reward, 16, 29 * SUPPLY_HALVING_INTERVAL));
+    ASSERT_EQ(1u, reward);
+    ASSERT_TRUE(get_block_reward(0, 1, 0, reward, 16, 30 * SUPPLY_HALVING_INTERVAL));
+    ASSERT_EQ(0u, reward);
+    ASSERT_TRUE(get_block_reward(0, 1, 0, reward, 16, 64 * SUPPLY_HALVING_INTERVAL));
+    ASSERT_EQ(0u, reward);
+  }
   //--------------------------------------------------------------------------------------------------------------------
   class block_reward_and_current_block_weight : public ::testing::Test
   {
   protected:
     virtual void SetUp()
     {
-      m_block_not_too_big = get_block_reward(0, 0, already_generated_coins, m_standard_block_reward, 1);
+      m_block_not_too_big = get_block_reward(0, 0, already_generated_coins, m_standard_block_reward, 1, 1);
       ASSERT_TRUE(m_block_not_too_big);
       ASSERT_LT(CRYPTONOTE_BLOCK_GRANTED_FULL_REWARD_ZONE_V1, m_standard_block_reward);
     }
 
     void do_test(size_t median_block_weight, size_t current_block_weight)
     {
-      m_block_not_too_big = get_block_reward(median_block_weight, current_block_weight, already_generated_coins, m_block_reward, 1);
+      m_block_not_too_big = get_block_reward(median_block_weight, current_block_weight, already_generated_coins, m_block_reward, 1, 1);
     }
 
     static const uint64_t already_generated_coins = 0;
@@ -152,14 +158,14 @@ namespace
 
       m_last_block_weights_median = 7 * CRYPTONOTE_BLOCK_GRANTED_FULL_REWARD_ZONE_V1;
 
-      m_block_not_too_big = get_block_reward(epee::misc_utils::median(m_last_block_weights), 0, already_generated_coins, m_standard_block_reward, 1);
+      m_block_not_too_big = get_block_reward(epee::misc_utils::median(m_last_block_weights), 0, already_generated_coins, m_standard_block_reward, 1, 1);
       ASSERT_TRUE(m_block_not_too_big);
       ASSERT_LT(CRYPTONOTE_BLOCK_GRANTED_FULL_REWARD_ZONE_V1, m_standard_block_reward);
     }
 
     void do_test(size_t current_block_weight)
     {
-      m_block_not_too_big = get_block_reward(epee::misc_utils::median(m_last_block_weights), current_block_weight, already_generated_coins, m_block_reward, 1);
+      m_block_not_too_big = get_block_reward(epee::misc_utils::median(m_last_block_weights), current_block_weight, already_generated_coins, m_block_reward, 1, 1);
     }
 
     static const uint64_t already_generated_coins = 0;
